@@ -1,7 +1,7 @@
 #%%
 import requests
 import pandas as pd
-import matplotlib as mt
+import matplotlib as plt
 import json
 
 
