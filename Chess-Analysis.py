@@ -2,11 +2,12 @@
 import requests
 import pandas as pd
 import matplotlib as plt
+import matplotlib.pyplot as pyplt
 import json
 from datetime import datetime, timezone
 
 headers = {
-    "User-Agent": "my-app/1.0 (username: Quantavius1)"
+   "User-Agent": "my-app/1.0 (username: )"  #Put Chess.com username here for this to work
 }
 
 
@@ -14,7 +15,7 @@ pd.set_option('display.max_rows', None)
 
 
 def player_games(username, YYYY, MM):
-    """Takes in chess.com username, year in 4 digit format, month in two digit format and displays
+    """Takes in chess.com username (caps sensitive) year in 4 digit format, month in two digit format and displays
     all games from that time with usernames, ratings and outcomes from both players"""
 
 
@@ -35,7 +36,7 @@ def player_games(username, YYYY, MM):
     gamedata = {
         'White username' : (Wusernames),
         'Black username' : (Busernames),
-        'White rating' : (Wusernames),
+        'White rating' : (Wrating),
         'Black rating' : (Brating),
         'White result' : (Wresult),
         'Black result' : (Bresult)
@@ -47,8 +48,12 @@ def player_games(username, YYYY, MM):
 
 
 
-def rating(username, YYYY):
-    """Takes Chess.com Username and year and graphs rating over that time frame along with 25 game moving average of black and white win rate"""
+def rating(username, YYYY, time_control='600', window=25):
+    """Takes Chess.com Username (caps sensitive) year, time control and window for rolling mean and graphs rating over that time frame 
+    along with 25 game moving average of black and white win rate. Larger rolling mean means better graph but need more games for it.
+    Rated games only."""
+        
+
     ratings = []
     dates = []
     colour = []
@@ -62,25 +67,26 @@ def rating(username, YYYY):
         games = data['games']
         
         for game in games:
-            if game['white']['username'] == username:
-                ratings.append(game['white']['rating'])
-                dates.append(game['end_time'])
-                colour.append('W')
-                if game['white']['result'] == 'win':
-                    outcome.append(1)
-                else:
-                    outcome.append(0)
-            elif game['black']['username'] == username:
-                ratings.append(game['black']['rating'])
-                dates.append(game['end_time'])
-                colour.append('B')
+            if game['time_control'] == time_control and game['rated'] == True:
+                if game['white']['username'] == username:
+                    ratings.append(game['white']['rating'])
+                    dates.append(game['end_time'])
+                    colour.append('W')
+                    if game['white']['result'] == 'win':
+                        outcome.append(1)
+                    else:
+                        outcome.append(0)
+                elif game['black']['username'] == username:
+                    ratings.append(game['black']['rating'])
+                    dates.append(game['end_time'])
+                    colour.append('B')
 
-                if game['black']['result'] == 'win':
-                    outcome.append(1)
+                    if game['black']['result'] == 'win':
+                        outcome.append(1)
+                    else:
+                        outcome.append(0)
                 else:
-                    outcome.append(0)
-            else:
-                print("Something has failed")
+                    print("Something has failed")
 
     dates = [pd.to_datetime(dates[i], unit='s', utc=True) for i in range(len(dates))]
     comp_data = {
@@ -97,11 +103,11 @@ def rating(username, YYYY):
     white = rt[rt['Colour'] == 'W'].copy()
     black = rt[rt['Colour'] == 'B'].copy()
 
-    white['WR'] = white['Outcome'].rolling(window=25).mean()
-    black['WR'] = black['Outcome'].rolling(window=25).mean()
+    white['WR'] = white['Outcome'].rolling(window=window).mean()
+    black['WR'] = black['Outcome'].rolling(window=window).mean()
 
 
-    fig, (ax1, ax2) = plt.subplots(2,1, figsize=(10,10), sharex=True)
+    fig, (ax1, ax2) = pyplt.subplots(2,1, figsize=(10,10), sharex=True)
     ax1.plot(rt.index, rt['Ratings'], color='blue', label='Rating')
     ax1.set_ylabel('Rating') 
     ax1.tick_params(labelleft=True, labelright=True, labeltop=False, labelbottom=False,left=True, right=True, top=False, bottom = True)
@@ -114,13 +120,19 @@ def rating(username, YYYY):
     ax2.set_xlabel('Date')
     ax2.legend()
 
-    plt.show()
+    pyplt.show()
+    
 
 
 def openingFreq(username, YYYY):
-    """Takes Chess.com username and year and plots 10 most frequent positions and 5 least frequent positions in your games over the year"""
+    """Takes Chess.com username (caps sensitive) and year and plots 10 most frequent positions and 5 least frequent positions in your games over the year
+    on all RATED games"""
+
+
+
     positions = []
     for i in range(1,13):
+        
         month = f"{i:02d}"
         url = f'https://api.chess.com/pub/player/{username}/games/{YYYY}/{month}'
         response = requests.get(url, headers=headers, timeout=(3, 10))
@@ -129,8 +141,9 @@ def openingFreq(username, YYYY):
         games = data['games']
         
         for game in games:
-            pos = game['eco']
-            positions.append(pos.split('/', -1)[-1])
+            if game['rated'] == True:
+                pos = game['eco']
+                positions.append(pos.split('/', -1)[-1])
 
 
     freq = {
@@ -154,6 +167,4 @@ def openingFreq(username, YYYY):
     fr = fr.sort_values(by='Frequency')
     fr.tail(10).plot(kind='bar', legend=False, color = 'g')
     fr.head(5).plot(kind='bar', color='r', legend=False)
-    print(fr)
-    plt.show()
-
+    pyplt.show()
