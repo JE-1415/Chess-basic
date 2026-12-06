@@ -6,7 +6,7 @@ Put your chess.com username into the API header before use
 
 player_games function:
 
-<img width="879" height="832" alt="Screenshot_20261206_175028" src="https://github.com/user-attachments/assets/74042b15-f1a7-491c-adcc-de5a635f14e7" />
+<img width="882" height="867" alt="Screenshot_20261206_175144" src="https://github.com/user-attachments/assets/87723c6d-f20f-42d2-a81f-91ee73b7153a" />
 
 
 Rating function:
