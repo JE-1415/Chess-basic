@@ -3,7 +3,7 @@ import requests
 import pandas as pd
 import matplotlib as plt
 import json
-from datetime import datetime, timezon
+from datetime import datetime, timezone
 
 headers = {
     "User-Agent": "my-app/1.0 (username: Quantavius1)"
